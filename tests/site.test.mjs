@@ -58,7 +58,7 @@ test('About follows narrative with one responsive professional profile and Linke
   const about = html.match(/<section[^>]+id="sobre-mi"[^>]*>(.*?)<\/section>/s)?.[1];
   assert.ok(about);
   assert.match(about, /id="about-title"[\s\S]*class="about-narrative"[\s\S]*class="context-note"[\s\S]*class="profile-summary"[\s\S]*class="about-portrait"[\s\S]*class="current-work"/);
-  assert.match(about, /class="current-work">[\s\S]*Mi trabajo hoy[\s\S]*EDTECH Group[\s\S]*liderazgo técnico\.[\s\S]*<\/div>\s*<\/div>\s*<a class="text-link"[^>]*><span class="link-label">Mi trayectoria en LinkedIn/);
+  assert.match(about, /class="current-work">[\s\S]*Mi trabajo hoy[\s\S]*EDTECH Group[\s\S]*e IA aplicada\.[\s\S]*<\/div>\s*<\/div>\s*<a class="text-link"[^>]*><span class="link-label">Mi trayectoria en LinkedIn/);
   const css = await readFile(new URL('../src/styles/global.css', import.meta.url), 'utf8');
   const mobile = css.split('@media (max-width: 700px) {')[1];
   assert.ok(mobile);
@@ -81,7 +81,7 @@ test('hero actions keep the primary CTA first and socials together on mobile', a
   assert.ok(hero);
   const actions = hero.match(/<div class="hero-links">\s*(<a[^>]+class="solid-link"[^>]*>.*?<\/a>)\s*<div class="hero-social-links">(.*?)<\/div>\s*<\/div>/s);
   assert.ok(actions, 'Primary CTA precedes a dedicated social group in focus order');
-  assert.match(actions[1], /href="#sobre-mi"/);
+  assert.match(actions[1], /href="#trabajo"/);
   const socialHrefs = [...actions[2].matchAll(/<a\b[^>]*href="([^"]+)"/g)].map((match) => match[1]);
   assert.deepEqual(socialHrefs, ['https://github.com/camtes', 'https://www.linkedin.com/in/carloscamposfuentes/']);
   const css = await readFile(new URL('../src/styles/global.css', import.meta.url), 'utf8');
@@ -168,12 +168,12 @@ test('built palette matches approved colors and actual text pairs meet 4.5:1', a
   assert.match(favicon, /#c43b23/);
 });
 
-test('hero avoids repeated introduction and interests retain shared intrinsic rows', async () => {
+test('hero names the specialty and practice cards retain shared intrinsic rows', async () => {
   const hero = html.match(/<section[^>]+id="inicio"[^>]*>(.*?)<\/section>/s)?.[1];
   assert.ok(hero);
   assert.doesNotMatch(hero, /Soy Carlos Campos|class="eyebrow"/);
   assert.match(hero, /Entre el código,/);
-  assert.match(hero, /Ingeniería de software y liderazgo técnico/);
+  assert.match(hero, /Carlos Campos\. Tech Officer \/ Tech Lead/);
   const interests = html.match(/<div class="interests">(.*?)<\/div>/s)?.[1];
   assert.ok(interests);
   const articles = [...interests.matchAll(/<article>(.*?)<\/article>/gs)];
@@ -200,7 +200,7 @@ test('public copy avoids service sales and confidential career deliberations', (
 
 test('public copy does not imply current Drupal community involvement', () => {
   assert.doesNotMatch(html, /drupalcamp|compartiendo y aprendiendo en comunidad/i);
-  assert.match(html, /Mi experiencia incluye React, React Native, Drupal y entornos cloud/);
+  assert.match(html, /proyectos web con Drupal, Angular y React/);
 });
 
 test('preview crawler policy and production sitemap are present', async () => {
@@ -214,4 +214,28 @@ test('no application runtime scripts or third-party font requests', () => {
   const scripts = [...html.matchAll(/<script([^>]*)>/g)].map((match) => match[1]);
   assert.ok(scripts.every((attributes) => attributes.includes('application/ld+json')));
   assert.ok(!html.includes('fonts.googleapis.com'));
+});
+
+test('practical experience precedes approach and claims preserve contribution scope', () => {
+  assert.ok(html.indexOf('id="trabajo"') < html.indexOf('id="enfoque"'));
+  const work = html.match(/<section[^>]+id="trabajo"[^>]*>(.*?)<\/section>/s)?.[1];
+  assert.ok(work);
+  assert.match(work, /Experiencia en la práctica/);
+  assert.match(work, /Fui responsable técnico de un repositorio/);
+  assert.match(work, /He participado en el desarrollo y la integración de Phia/);
+  assert.match(work, /He creado servidores MCP a medida/);
+  assert.match(html, /Actualmente pruebo nuevas tecnologías/);
+  assert.match(html, /Antes lideré equipos/);
+  assert.doesNotMatch(html, /entornos cloud|26[.,]000|18[.,]000|2[.,]500|mailto:|tel:|href="[^"]*\.pdf/);
+  assert.doesNotMatch(html, /[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i);
+});
+
+
+test('only work section uses the full-width tint band, with shell spacing inside', async () => {
+  assert.match(html, /<section class="section-band" id="trabajo"[^>]*>\s*<div class="section shell exploring">/);
+  assert.match(html, /<section id="enfoque"[^>]*>\s*<div class="section shell approach">/);
+  assert.equal((html.match(/class="section-band"/g) ?? []).length, 1);
+  const css = await readFile(new URL('../src/styles/global.css', import.meta.url), 'utf8');
+  assert.match(css, /\.section-band \{ background: var\(--tint\); \}/);
+  assert.doesNotMatch(css, /\.approach-band/);
 });
